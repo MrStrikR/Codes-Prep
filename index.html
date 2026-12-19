@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مجهّز الأكواد">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>مجهّز الأكواد</title>
+<meta name="claude:search" content="أداة عربية لتاجر منتجات رقمية: تدخل قائمة إيميلات وعدد الملفات لكل إيميل وكلمة مرور ثابتة، فتولّد أكواداً جاهزة يتغير فيها الإيميل ورقم الملف فقط، وتنسخها واحداً تلو الآخر للصقها في متجرك. تشبه مولّد رسائل جماعي.">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#0d1b3d;--mute:#5b6683;--line:#d9deea;--main:#061a55;--ok:#1b7f4b;--okbg:#e3f4ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1022;--card:#151c36;--ink:#e8ecf8;--mute:#9aa5c4;--line:#2a3358;--main:#5b7cff;--ok:#5fd394;--okbg:#14301f}}
+:root[data-theme="dark"]{--bg:#0b1022;--card:#151c36;--ink:#e8ecf8;--mute:#9aa5c4;--line:#2a3358;--main:#5b7cff;--ok:#5fd394;--okbg:#14301f}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;line-height:1.6}
+main{max-width:640px;margin:0 auto;padding:16px 16px 110px}
+h1{font-size:20px;margin:4px 0 14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+label:first-child{margin-top:0}
+textarea,input[type=text],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+textarea{min-height:120px;resize:vertical}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:10px 14px;background:var(--main);color:#fff}
+button.ghost{background:transparent;color:var(--main);border:1px solid var(--main)}
+button.done{background:var(--okbg);color:var(--ok)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chk{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-size:15px;color:var(--ink)}
+.chk input{width:auto}
+.sum{font-weight:600;margin:14px 0 0;color:var(--main)}
+details summary{cursor:pointer;color:var(--main);font-size:15px}
+.out{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
+.out.is-done{opacity:.5}
+.out pre{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px;margin:0 0 10px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}
+.bar button{width:100%;padding:14px;font-size:17px}
+</style>
+</head>
+<body>
+<main>
+<h1>مجهّز الأكواد</h1>
+
+<section>
+  <label for="em">الإيميلات (إيميل في كل سطر)</label>
+  <textarea id="em" dir="ltr" placeholder="first@mail.com&#10;second@mail.com"></textarea>
+
+  <label for="fc">عدد الملفات لكل إيميل</label>
+  <input type="text" id="fc" inputmode="numeric" dir="ltr">
+
+  <label for="pw">كلمة المرور (ثابتة، تتغير فقط إذا غيّرتها)</label>
+  <input type="text" id="pw" dir="ltr">
+
+  <label for="ord">ترتيب الأكواد</label>
+  <select id="ord">
+    <option value="rr">بالتناوب: إيميل 1 ثم إيميل 2 ثم إيميل 1...</option>
+    <option value="seq">كل إيميل وملفاته معاً</option>
+  </select>
+
+  
+  <label class="chk"><input type="checkbox" id="rep"> تكرار</label>
+  <div id="repbox" hidden>
+    <label for="rc">عدد مرات التكرار</label>
+    <input type="text" id="rc" inputmode="numeric" dir="ltr" value="2">
+  </div>
+  <p class="sum" id="sum"></p>
+  <button id="go" style="margin-top:10px;width:100%">جهّز الأكواد</button>
+</section>
+
+<section>
+  <details>
+    <summary>تعديل القالب (النص الثابت)</summary>
+    <label for="tpl">{1} الإيميل، {2} الباسورد، {f} رقم الملف، {n} رقم الكود</label>
+    <textarea id="tpl" dir="auto" style="min-height:220px"></textarea>
+    <button class="ghost" id="reset" style="margin-top:8px">استعادة القالب الأصلي</button>
+  </details>
+</section>
+
+<section id="res" hidden>
+  <div class="row">
+    <button class="ghost" id="copyAll">نسخ الكل</button>
+    <button class="ghost" id="restart">إعادة التقدّم</button>
+  </div>
+  <div id="list"></div>
+</section>
+</main>
+
+<div class="bar" id="bar" hidden><button id="next"></button></div>
+
+<script>
+(function(){
+  var KEY="codeprep:v4";
+  var DEF="Email { {1}  }\n\nPASS { {2}  }\n\nالملف {f}\nــــــــــــــــــــــ\n\nنشكرك على ثقتك واختيارك لنا ❤️\nسعداء بخدمتك، ونتمنى لك تجربة ممتعة معنا.";
+  var st={tpl:DEF,pw:"sa123456",fc:"5",ord:"rr",hdr:false};
+  try{var r=localStorage.getItem(KEY);if(r)st=Object.assign(st,JSON.parse(r));}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+  var $=function(i){return document.getElementById(i)};
+  var em=$("em"),fc=$("fc"),pw=$("pw"),ord=$("ord"),rep=$("rep"),rc=$("rc"),repbox=$("repbox"),tpl=$("tpl"),sum=$("sum"),list=$("list"),res=$("res"),bar=$("bar"),nextBtn=$("next");
+  fc.value=st.fc;pw.value=st.pw;ord.value=st.ord;tpl.value=st.tpl;
+  var items=[];
+
+  function emails(){return em.value.split(/[\s,،]+/).map(function(x){return x.replace(/[{}]/g,"").trim()}).filter(Boolean)}
+  function reps(){if(!rep.checked)return 1;var n=parseInt(rc.value,10);return isNaN(n)||n<1?1:Math.min(n,100)}
+  function fcount(){var n=parseInt(fc.value,10);return isNaN(n)||n<1?0:n}
+  function upd(){
+    var e=emails().length,f=fcount();
+    var r=reps();
+    sum.textContent=e&&f?(e+" إيميل × "+f+" ملف"+(r>1?" × "+r+" تكرار":"")+" = "+(e*f*r)+" كود"):"";
+  }
+  em.oninput=upd;
+  fc.oninput=function(){st.fc=fc.value;save();upd()};
+  pw.oninput=function(){st.pw=pw.value;save()};
+  ord.onchange=function(){st.ord=ord.value;save()};
+  tpl.oninput=function(){st.tpl=tpl.value;save()};
+  $("reset").onclick=function(){tpl.value=DEF;st.tpl=DEF;save()};
+  rep.onchange=function(){repbox.hidden=!rep.checked;upd()};
+  rc.oninput=upd;
+  upd();
+
+  function build(email,f,n){
+    var t=st.tpl.replace(/\{(1|2|f|n)\}/g,function(m,k){return k==="1"?email:k==="2"?st.pw:k==="f"?String(f):String(n)});
+    return t;
+  }
+  function copy(t){
+    function fb(){var a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove()}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(fb)}else fb();
+  }
+  function render(){
+    list.textContent="";
+    items.forEach(function(it,i){
+      var box=document.createElement("div");box.className="out"+(it.done?" is-done":"");
+      var pre=document.createElement("pre");pre.textContent=it.text;
+      var row=document.createElement("div");row.className="row";
+      var c=document.createElement("button");c.textContent="نسخ الكود "+(i+1);
+      var d=document.createElement("button");d.className=it.done?"done":"ghost";d.textContent=it.done?"تم":"علّم كمنتهٍ";
+      c.onclick=function(){copy(it.text);it.done=true;render()};
+      d.onclick=function(){it.done=!it.done;render()};
+      row.appendChild(c);row.appendChild(d);box.appendChild(pre);box.appendChild(row);list.appendChild(box);
+    });
+    var n=items.filter(function(x){return x.done}).length;
+    bar.hidden=!items.length;
+    nextBtn.textContent=n>=items.length?"انتهيت من "+items.length+" كود ✓":"انسخ الكود التالي ("+(n+1)+" من "+items.length+")";
+  }
+  nextBtn.onclick=function(){
+    var it=items.find(function(x){return !x.done});
+    if(!it)return;copy(it.text);it.done=true;render();
+  };
+  $("go").onclick=function(){
+    var E=emails(),F=fcount(),pairs=[];
+    if(st.ord==="rr"){for(var f=1;f<=F;f++)E.forEach(function(e){pairs.push([e,f])})}
+    else{E.forEach(function(e){for(var f=1;f<=F;f++)pairs.push([e,f])})}
+    var R=reps(),all=[];for(var k=0;k<R;k++)all=all.concat(pairs);
+    items=all.map(function(p,i){return {text:build(p[0],p[1],i+1),done:false}});
+    res.hidden=!items.length;render();
+    if(items.length)res.scrollIntoView({behavior:"smooth"});
+  };
+  $("copyAll").onclick=function(){copy(items.map(function(i){return i.text}).join("\n\n"))};
+  $("restart").onclick=function(){items.forEach(function(i){i.done=false});render()};
+})();
+</script>
+</body>
+</html>
